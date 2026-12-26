@@ -56,6 +56,16 @@ EWT does not define engineering policy. It consumes AES requirements and produce
 
 Architecture and bootstrap. Significant implementation should follow approved specifications and ADRs.
 
+What works today is one small command-line tool, `ewt`, with `inspect`, `build` and
+`report` for documents that EDT builds. The rest of the scope above is planned.
+
+- [Example workspace](examples/brace/README.md): the commands, with a recorded run.
+- [EWT-SPEC-001](docs/specifications/EWT-SPEC-001-read-only-cli.md): inputs, outputs, exit codes and limits.
+- [ADR-0002](adr/ADR-0002-read-only-tool-runner.md): why EWT runs EDT and AEMS instead of copying them.
+
+`python3 tests/test_cli.py` runs the tests with stand-ins for both tools. No other
+package is needed.
+
 ## Releasing
 
 Changes move `dev-daily` → `fitment` → `main`, and a release is published only after the owner approves it. See [docs/RELEASING.md](docs/RELEASING.md).
