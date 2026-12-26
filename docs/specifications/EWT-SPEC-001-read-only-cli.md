@@ -36,9 +36,9 @@ of a project's path, even one that stays in the workspace.
 
 - FOLDER must be new or empty for `build`, and outside the workspace.
 - `ewt-build.json` holds each tool's exit code and messages, and the SHA-256 digest of
-  every source and output file.
+  `ewt.toml` and of every source and output file.
 - `report` compares those digests with the files as they are now. A project is `passed`,
-  `failed`, `stale` (its sources changed since the build), `outputs changed`, or
+  `failed`, `stale` (its sources or `ewt.toml` changed since the build), `outputs changed`, or
   `not built`.
 - Without `--aems`, the report's `aems` value is `null`. That means not scanned, which is not a pass.
 - Each tool may run for 10 minutes. After that it is stopped and counts as failed.

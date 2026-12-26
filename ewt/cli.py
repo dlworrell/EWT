@@ -107,7 +107,7 @@ def build(args: argparse.Namespace) -> int:
 def _load_record(output: Path) -> dict:
     try:
         record = json.loads((output / RECORD).read_text(encoding="utf-8"))
-        usable = record["schema_version"] == 1 and all(
+        usable = record["schema_version"] == 1 and isinstance(record["manifest_sha256"], str) and all(
             isinstance(project["id"], str) and isinstance(project["passed"], bool)
             and isinstance(project["sources"], dict) and isinstance(project["outputs"], dict)
             for project in record["projects"])
@@ -122,6 +122,8 @@ def report(args: argparse.Namespace) -> int:
     workspace = load(args.workspace)
     record = _load_record(args.output)
     built = {project["id"]: project for project in record["projects"]}
+    # The manifest says which document is built, so a changed one makes every build stale.
+    same_manifest = record["manifest_sha256"] == sha256(workspace.root / MANIFEST)
     rows = []
     for project in workspace.projects:
         entry = built.get(project.id)
@@ -130,7 +132,7 @@ def report(args: argparse.Namespace) -> int:
             continue
         now = tree_digests(args.output / project.id) if (args.output / project.id).is_dir() else {}
         changed = sorted(n for n, digest in entry["outputs"].items() if now.get(n) != digest)
-        if tree_digests(project.path) != entry["sources"]:
+        if not same_manifest or tree_digests(project.path) != entry["sources"]:
             status = "stale"
         elif changed:
             status = "outputs changed"
