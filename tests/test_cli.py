@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPOSITORY))
@@ -173,6 +174,57 @@ class Commands(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("secret is a link", err)
         self.assertFalse(self.output.exists())
+
+    def test_a_project_path_through_a_link_is_refused(self):
+        manifest = self.workspace / "ewt.toml"
+        good = manifest.read_text()
+        outside = self.folder / "outside"
+        shutil.copytree(self.workspace / "project", outside / "sub")
+        (self.workspace / "link").symlink_to(outside)
+        (self.workspace / "direct").symlink_to(outside / "sub")
+        (self.workspace / "real").mkdir()
+        (self.workspace / "real/link").symlink_to(outside)
+        (self.workspace / "inner").symlink_to(self.workspace)
+        for path, link in (("link/sub", "link"), ("direct", "direct"), ("real/link/sub", "real/link"),
+                           ("inner/project", "inner")):
+            manifest.write_text(good.replace('path = "project"', f'path = "{path}"'))
+            for command in (("inspect", self.workspace),
+                            ("build", self.workspace, "--output", self.output, "--edt", self.edt())):
+                with self.subTest(path=path, command=command[0]):
+                    code, out, err = self.run_ewt(*command)
+                    self.assertEqual((code, out), (2, ""))
+                    self.assertIn(f"goes through a link: {link}\n", err)
+                    self.assertFalse(self.output.exists())
+
+    def test_a_workspace_reached_through_a_link_works(self):
+        alias = self.folder / "alias"
+        alias.symlink_to(self.workspace)
+        self.assertEqual(self.run_ewt("inspect", alias)[0], 0)
+
+    def test_a_tool_that_runs_too_long_counts_as_failed(self):
+        slow = self.folder / "slow"
+        slow.write_text(f"#!{sys.executable}\nimport time\ntime.sleep(30)\n")
+        slow.chmod(0o755)
+        with mock.patch("ewt.cli.TIMEOUT", 0.5):
+            code, out, _ = self.run_ewt("build", self.workspace, "--output", self.output, "--edt", slow)
+        self.assertEqual((code, out), (1, "brace: failed\n"))
+        [project] = json.loads((self.output / "ewt-build.json").read_text())["projects"]
+        self.assertEqual(list(project["steps"]), ["build"])
+        self.assertIsNone(project["steps"]["build"]["exit_code"])
+        self.assertIn("stopped after", project["steps"]["build"]["stderr"])
+        code, result = self.report()
+        self.assertEqual((code, result["projects"][0]["status"]), (1, "failed"))
+
+    def test_a_tool_that_cannot_run(self):
+        tool = self.folder / "tool"
+        for mode, words in ((0o644, "EDT was not found"), (0o755, "cannot run")):
+            tool.write_text("#!/no/such/interpreter\n")
+            tool.chmod(mode)
+            with self.subTest(mode=oct(mode)):
+                code, _, err = self.run_ewt("build", self.workspace, "--output", self.output, "--edt", tool)
+                self.assertEqual(code, 3)
+                self.assertIn(words, err)
+                self.assertFalse((self.output / "ewt-build.json").exists())
 
     def test_an_unusable_record_is_refused(self):
         for text in (None, "{", "[]", '{"schema_version": 1, "projects": [{"id": "brace"}]}'):
