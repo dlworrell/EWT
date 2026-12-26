@@ -112,6 +112,17 @@ class Commands(unittest.TestCase):
         (self.workspace / "project/edt.toml").write_text("")
         self.assertEqual(self.report()[1]["projects"][0]["status"], "stale")
 
+    def test_a_manifest_changed_after_the_build_makes_it_stale(self):
+        other = self.workspace / "project/other.json"
+        other.write_text("{}")
+        self.build()
+        self.assertEqual(self.report()[1]["projects"][0]["status"], "passed")
+        # No project file changes: the manifest now names a document that was never built.
+        manifest = self.workspace / "ewt.toml"
+        manifest.write_text(manifest.read_text().replace("document.edom.json", "other.json"))
+        code, result = self.report()
+        self.assertEqual((code, result["projects"][0]["status"]), (1, "stale"))
+
     def test_report_passes_on_what_aems_finds(self):
         self.build()
         for body, code, status in (
