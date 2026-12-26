@@ -73,7 +73,12 @@ def _project(root: Path, entry: object, index: int) -> Project:
     relative = _inside(entry.get("path"), f"{label}.path")
     document = _inside(entry.get("document"), f"{label}.document")
     path = root / relative
-    if path.is_symlink() or not path.is_dir():
+    # A link in any part of the path, not only the last, can lead out of the workspace.
+    linked = next((part for part in (path, *path.parents)
+                   if part != root and part.is_relative_to(root) and part.is_symlink()), None)
+    if linked is not None:
+        raise WorkspaceError(f"{label}.path goes through a link: {linked.relative_to(root).as_posix()}")
+    if not path.is_dir():
         raise WorkspaceError(f"{label}.path is not a folder: {relative}")
     if not (path / document).is_file():
         raise WorkspaceError(f"{label}.document does not exist: {document}")
