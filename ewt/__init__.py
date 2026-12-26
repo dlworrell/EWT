@@ -1,0 +1,3 @@
+# SPDX-FileCopyrightText: 2026 Donovan Worrell
+# SPDX-License-Identifier: Apache-2.0
+"""Engineering Workbench Toolkit."""
