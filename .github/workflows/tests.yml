@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Donovan Worrell
+# SPDX-License-Identifier: Apache-2.0
+
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - dev-daily
+      - fitment
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Commands and the example workspace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      # The same commits as examples/brace/README.md.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: dlworrell/AEMS
+          ref: ca2982effbf489bd6f3603dca929eabedc43ce83
+          path: .tools/aems
+          persist-credentials: false
+      - name: Install EWT and EDT
+        run: python -m pip install . "git+https://github.com/dlworrell/engineering-docs-toolkit@a2fa2aa9b5ce0d3fd29e4db33b13f37e97099cd5"
+      - name: Test
+        env:
+          EWT_EDT: edt
+          EWT_AEMS: .tools/aems
+        run: python tests/test_cli.py
+      - name: Run the installed command
+        run: ewt inspect examples/brace

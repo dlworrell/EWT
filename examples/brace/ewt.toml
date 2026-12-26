@@ -1,0 +1,7 @@
+schema_version = 1
+
+[[project]]
+id = "brace"
+path = "project"
+kind = "edt-document"
+document = "document.edom.json"
