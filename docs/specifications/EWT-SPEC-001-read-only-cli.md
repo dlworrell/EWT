@@ -23,7 +23,8 @@ document = "document.edom.json"   # canonical EDOM, inside the project folder
 ```
 
 An unknown key in a project, a path that leaves the workspace, a missing file, or a
-symbolic link in a project is an error.
+symbolic link is an error. That covers a link inside a project and a link in any part
+of a project's path, even one that stays in the workspace.
 
 ## Commands
 
@@ -35,9 +36,9 @@ symbolic link in a project is an error.
 
 - FOLDER must be new or empty for `build`, and outside the workspace.
 - `ewt-build.json` holds each tool's exit code and messages, and the SHA-256 digest of
-  every source and output file.
+  `ewt.toml` and of every source and output file.
 - `report` compares those digests with the files as they are now. A project is `passed`,
-  `failed`, `stale` (its sources changed since the build), `outputs changed`, or
+  `failed`, `stale` (its sources or `ewt.toml` changed since the build), `outputs changed`, or
   `not built`.
 - Without `--aems`, the report's `aems` value is `null`. That means not scanned, which is not a pass.
 - Each tool may run for 10 minutes. After that it is stopped and counts as failed.
@@ -49,7 +50,7 @@ symbolic link in a project is an error.
 | 0 | Everything asked for passed. For `inspect`: the workspace is readable |
 | 1 | A tool failed or found something, or a build is stale, changed or missing |
 | 2 | The workspace, an option, or the build record is not usable. The message is one line, or the usage text for a wrong option |
-| 3 | EDT or the AEMS scanner was not found |
+| 3 | EDT or the AEMS scanner was not found or could not be started |
 
 `build` writes nothing for code 2, or when EDT is not found.
 
